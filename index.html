@@ -189,7 +189,7 @@ details{border-top:1px solid var(--line)}#sans{margin-top:0}#sans+details{border
         <ol id="jours"></ol>
         <p class="pt">Touche un jour pour le voir en 3D. Après 3 jours, la prévision peut encore changer.</p>
       </div>
-      <section id="claude" hidden>
+      <section id="demande" hidden>
         <h3>Demande à Claude</h3>
         <p class="pt">Il voit la mer, les algues, tes cannes et ton carnet. Chaque question compte dans ton utilisation de Claude.</p>
         <div class="idees" id="cl-idees"><button>Qu'est-ce que je change maintenant ?</button><button>Quel appât pour ce soir ?</button><button>J'y vais aujourd'hui ou demain ?</button></div>
@@ -422,7 +422,7 @@ async function relier(){try{if(!window.claude?.use)return;claude.use('assets').t
   d.doc('meteo/dernier').onSnapshot(s=>{const v=typeof s.data==='function'?s.data():null;if(v)meteoRecue(v)},()=>{});
   Object.keys(garde.attente).forEach(envoyer)}catch{etat='local'}}
 /* ---------- relevés automatiques : houle, pluie, vent, débit de l'Argens ---------- */
-const SITE=!window.claude&&!/claude|anthropic/.test(location.hostname),INCLUS=window.__DATA||{};            // hors de Claude, la page peut lire internet et le GPS
+const SITE=typeof window.claude?.use!=='function'&&!/claude|anthropic/.test(location.hostname),INCLUS=window.__DATA||{};            // hors de Claude, la page peut lire internet et le GPS
 const GPS=SITE&&isSecureContext&&!!navigator.geolocation&&(document.featurePolicy?.allowsFeature?.('geolocation')??true);
 let quand=null;const maintenant=()=>quand??Date.now();             // quand : heure choisie dans la frise, sinon l'heure qu'il est
 let REL=null;const auto={on:false,main:false,pa:0,e:null,t:null,charge:false,panne:false};
@@ -963,7 +963,7 @@ $('#m-quoi').onclick=async()=>{const o=$('#m-quoi'),v=$('#m-avis');if(!echo||!ph
   else{const k=POISSONS[j.code]?j.code:'autre',s=clamp(+j.sur||0,0,100);if(bro){bro.k='prise';$('#m-esp').value=k;peindreMarquer();pinBrouillon()}const mn=POISSONS[k][1];v.innerHTML=fr(`<b>${s>=80?'Je pense que c\'est':s>=50?'Ça ressemble à':'Pas sûr, peut-être'} : ${esc(j.nom||POISSONS[k][0])}.</b> ${esc(j.signe?maj(String(j.signe).replace(/\.$/,''))+'.':'')} ${j.pique?'Attention, il pique. ':''}${mn?`Taille minimum : ${mn} cm. `:''}Vérifie toi-même avant de le garder.`)}}
  catch(e){v.hidden=false;v.textContent=ERR[e?.code]||"Ça n'a pas marché. Réessaie."}finally{o.disabled=false;o.textContent='Quel poisson ?'}};
 async function brancherClaude(){if(!window.claude?.use)return;claude.use('tts').then(t=>{voixIA=t;if(t&&page==='ou')peindreDirect()}).catch(()=>{});
- try{const s=await claude.use('sample');if(!s)return;echo=s;$('#claude').hidden=false;$('[data-s=claude]').hidden=false;const l=await s.limits?.();photosIA=!!l?.images;if(photoP)photoPrise(photoP)}catch{}}
+ try{const s=await claude.use('sample');if(!s)return;echo=s;$('#demande').hidden=false;$('[data-s=claude]').hidden=false;const l=await s.limits?.();photosIA=!!l?.images;if(photoP)photoPrise(photoP)}catch{}}
 /* ---------- règles ---------- */
 $('#tailles').innerHTML=[['Bar (loup)',30],['Dorade royale',23],['Sar commun',23],['Sar à tête noire',18],['Sar à museau pointu',18],['Marbré',20],['Maigre',45]].map(([a,b])=>`<tr><td>${a}</td><td>${b} cm</td></tr>`).join('');
 $('#sources').innerHTML=[['Tailles minimum (Légifrance)','https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000041553508'],['Pêche de loisir en mer (Service-Public)','https://www.service-public.gouv.fr/particuliers/vosdroits/F2087'],['S\'inscrire sur RecFishing (mer.gouv.fr)','https://www.mer.gouv.fr/peche-de-loisir-en-mer'],['Dossier Natura 2000 de l\'embouchure (2011)','https://rsis.ramsar.org/RISapp/files/37215191/documents/FR1836_mgt230329.pdf'],['Herbier devant l\'embouchure (INPN)','https://inpn.mnhn.fr/zone/znieffMer/93M000099'],['Crues en direct (Vigicrues)','https://www.vigicrues.gouv.fr'],['Météo marine (Météo-France)','https://meteofrance.com/meteo-marine']].map(([a,b])=>`<li><a href="${b}" target="_blank" rel="noopener">${esc(a)}</a></li>`).join('');
@@ -978,7 +978,7 @@ $('#onglets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;cons
  g.onpointermove=e=>{if(!f.classList.contains('tire'))return;const d=y0-e.clientY;if(Math.abs(d)>5)b=1;if(b)caler(cran,clamp(h0+d,0,innerHeight*.88))};
  g.onpointerup=g.onpointercancel=()=>{if(!f.classList.contains('tire'))return;f.classList.remove('tire');if(!b){caler(cran==='haut'?'mi':'haut');return}const h=f.offsetHeight,c=crans();caler(Object.keys(c).sort((a,q)=>Math.abs(c[a]-h)-Math.abs(c[q]-h))[0])};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();caler(cran==='haut'?'mi':'haut')}}}
 /* raccourcis en haut du panneau */
-{const b=$('#sauts'),p=$('#p-ou');const cible={direct:'#ou-titre',quand:'#q-tete',mer:'#bilan',claude:'#claude',coins:'#t-coins'};b.onclick=e=>{const k=e.target.closest('button')?.dataset.s,o=k&&$(cible[k]);if(!o)return;if(!large.matches&&cran!=='haut')caler('haut');requestAnimationFrame(()=>p.scrollTo({top:k==='direct'?0:o.offsetTop-p.offsetTop-b.offsetHeight-2,behavior:calme.matches?'auto':'smooth'}))};
+{const b=$('#sauts'),p=$('#p-ou');const cible={direct:'#ou-titre',quand:'#q-tete',mer:'#bilan',claude:'#demande',coins:'#t-coins'};b.onclick=e=>{const k=e.target.closest('button')?.dataset.s,o=k&&$(cible[k]);if(!o)return;if(!large.matches&&cran!=='haut')caler('haut');requestAnimationFrame(()=>p.scrollTo({top:k==='direct'?0:o.offsetTop-p.offsetTop-b.offsetHeight-2,behavior:calme.matches?'auto':'smooth'}))};
  let at=0;p.addEventListener('scroll',()=>{if(at)return;at=requestAnimationFrame(()=>{at=0;const y=p.scrollTop+p.offsetTop+b.offsetHeight+70;let c='direct';for(const[k,s]of Object.entries(cible)){const o=$(s);if(o&&!o.hidden&&o.offsetParent&&k!=='direct'&&o.offsetTop<=y)c=k}if(p.scrollTop+p.clientHeight>=p.scrollHeight-4)c='coins';for(const x of b.children)x.setAttribute('aria-current',x.dataset.s===c)})},{passive:true})}
 let tt=0;function toast(m,annule){const t=$('#toast'),b=$('#toast button');$('#toast span').textContent=m;b.hidden=!annule;b.onclick=()=>{t.hidden=true;annule?.()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,annule?7000:3200)}
 /* ---------- lumière : le soleil et la lune à leur vraie place, à l'heure choisie ---------- */
